@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>品类内容增长 Prompt OS</title>
+  <style>
+    :root { --bg:#f7f7f7; --panel:#fff; --text:#111827; --muted:#777; --line:rgba(0,0,0,.1); --accent:#ff2442; --soft:#fff2f4; --shadow:0 12px 34px rgba(0,0,0,.08); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+    .shell { width:min(1180px,100%); margin:0 auto; padding:0 28px 48px; }
+    .topbar { position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 28px; margin:0 -28px; background:rgba(255,255,255,.94); border-bottom:1px solid var(--line); backdrop-filter:blur(14px); }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .mark { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:var(--accent); color:white; font-weight:900; }
+    .brand small { display:block; color:#888; }
+    .brand b { display:block; font-size:18px; }
+    .formula { padding:9px 14px; border-radius:999px; background:var(--accent); color:white; font-weight:900; font-size:13px; white-space:nowrap; }
+    .hero { margin-top:22px; display:grid; grid-template-columns:1fr 340px; gap:18px; align-items:stretch; }
+    .hero-main,.side,.panel { background:white; border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow); }
+    .hero-main { padding:34px; }
+    h1 { margin:0; font-size:clamp(34px,5vw,58px); line-height:1.08; letter-spacing:0; }
+    .lead { color:#777; font-size:17px; line-height:1.8; margin:18px 0 0; }
+    .side { padding:18px; overflow:hidden; }
+    .phone { border:9px solid #111; border-radius:28px; overflow:hidden; background:white; }
+    .phone-head { display:flex; justify-content:space-between; align-items:center; padding:14px; border-bottom:1px solid var(--line); }
+    .logo { width:32px; height:32px; display:grid; place-items:center; border-radius:9px; background:var(--accent); color:white; font-weight:900; }
+    .ref { border:1px solid var(--line); border-radius:16px; margin:12px; overflow:hidden; }
+    .ref-cover { min-height:128px; padding:14px; display:flex; align-items:flex-end; background:linear-gradient(135deg,#ffe1e6,#fff,#eef5ff); font-weight:900; line-height:1.45; }
+    .ref-body { padding:14px; }
+    .tag { display:inline-flex; padding:4px 8px; border-radius:999px; background:var(--soft); color:var(--accent); font-size:12px; font-weight:900; }
+    .ref h3 { margin:10px 0 6px; font-size:17px; line-height:1.38; }
+    .ref p { margin:0; color:#777; line-height:1.6; font-size:13px; }
+    .grid { display:grid; grid-template-columns:420px 1fr; gap:18px; margin-top:18px; align-items:start; }
+    .panel { padding:20px; }
+    .panel h2 { margin:0 0 12px; }
+    form { display:grid; gap:14px; }
+    label { display:grid; gap:6px; color:#374151; font-size:13px; font-weight:800; }
+    input,textarea,select { width:100%; border:1px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:white; color:var(--text); }
+    textarea { min-height:86px; resize:vertical; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    button { border:1px solid var(--line); background:white; min-height:40px; border-radius:999px; padding:0 16px; font-weight:900; cursor:pointer; }
+    button.primary { background:var(--accent); border-color:var(--accent); color:white; box-shadow:0 10px 18px rgba(255,36,66,.16); }
+    .toolbar { position:sticky; top:71px; z-index:3; display:flex; justify-content:space-between; gap:10px; align-items:center; margin:-20px -20px 16px; padding:12px 16px; background:rgba(255,255,255,.96); border-bottom:1px solid var(--line); border-radius:20px 20px 0 0; backdrop-filter:blur(12px); }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+    .actions button { min-height:34px; font-size:12px; }
+    .actions button.active { background:#111; color:white; border-color:#111; }
+    #result { max-height:calc(100vh - 100px); overflow:auto; line-height:1.75; }
+    .placeholder { color:#777; }
+    .raw { width:100%; min-height:560px; border:1px solid var(--line); border-radius:14px; padding:16px; background:#0f172a; color:#e5e7eb; font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre; overflow:auto; resize:vertical; }
+    .report-section { margin:16px 0; padding:18px; border:1px solid var(--line); border-radius:16px; background:white; box-shadow:0 8px 18px rgba(0,0,0,.04); }
+    .report-section h2 { display:inline-flex; padding:8px 12px; border-radius:999px; background:#111; color:white; font-size:18px; }
+    table { width:100%; min-width:720px; border-collapse:collapse; margin:12px 0; font-size:14px; }
+    th,td { border:1px solid var(--line); padding:8px; vertical-align:top; }
+    th { background:var(--soft); text-align:left; }
+    .table-scroll { overflow-x:auto; border:1px solid var(--line); border-radius:12px; margin:12px 0; }
+    .table-scroll table { margin:0; border:0; }
+    .toast { position:fixed; left:50%; top:18px; transform:translateX(-50%); padding:10px 14px; border-radius:999px; background:#111; color:white; font-weight:900; opacity:0; pointer-events:none; transition:.18s; z-index:99; }
+    .toast.show { opacity:1; }
+    @media (max-width:960px) { .hero,.grid,.row { grid-template-columns:1fr; } #result { max-height:none; } .formula { white-space:normal; } }
+    @media (max-width:640px) { .shell { padding:0 14px 34px; } .topbar { margin:0 -14px; padding:12px 14px; align-items:flex-start; flex-direction:column; } .hero-main { padding:22px; } }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">已完成</div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark">OS</span>
+        <div><small>Category Content Growth</small><b>品类内容增长 Prompt OS</b></div>
+      </div>
+      <span class="formula">卖点 → 需求 → 场景 → 内容 → 搜索 → 转化</span>
+    </header>
+
+    <section class="hero">
+      <div class="hero-main">
+        <h1>输入一个产品，生成一份能执行的小红书内容增长方案</h1>
+        <p class="lead">先判断品类心智，再拆人群、拆需求、翻译卖点，最后生成曝光向/转化向内容矩阵、单篇笔记、月度排期和数据复盘动作。</p>
+      </div>
+      <aside class="side">
+        <div class="phone">
+          <div class="phone-head">
+            <div style="display:flex;gap:10px;align-items:center"><span class="logo">OS</span><b>参考笔记结构</b></div>
+            <button class="primary" type="button" onclick="fillSample()">试用</button>
+          </div>
+          <article class="ref">
+            <div class="ref-cover">拆礼物的手部近景，礼盒打开后产品露出一角，对方停住看细节</div>
+            <div class="ref-body">
+              <span class="tag">高收藏结构</span>
+              <h3>送礼最怕没反馈，这类产品选对了真的会被问链接</h3>
+              <p>先拍真实反馈，再让产品自然出现，适合曝光向种草。</p>
+            </div>
+          </article>
+        </div>
+      </aside>
+    </section>
+
+    <main class="grid">
+      <section class="panel">
+        <h2>产品输入</h2>
+        <form id="form">
+          <div class="row">
+            <label>品牌名称<input name="brandName" value="哈尔斯" required /></label>
+            <label>产品品类<input name="category" value="水杯" required /></label>
+          </div>
+          <div class="row">
+            <label>细分品类<input name="subCategory" value="钛杯" /></label>
+            <label>价格带<input name="priceRange" value="100-500元" required /></label>
+          </div>
+          <div class="row">
+            <label>目标平台<select name="targetPlatform"><option>小红书</option><option>抖音</option><option>淘宝内容</option><option>视频号</option><option>通用内容平台</option></select></label>
+            <label>品牌阶段<select name="businessStage"><option>冷启动</option><option>有内容但不转化</option><option>达人投放期</option><option>搜索承接弱</option><option>品牌成熟期</option><option>新品上市期</option></select></label>
+          </div>
+          <label>产品核心卖点<textarea name="productFeatures">高纯度钛材质
+机械显温
+礼盒包装
+长效保温
+防漏工艺
+焖泡功能</textarea></label>
+          <label>目标人群<textarea name="targetAudience">送礼人群
+职场人群
+自用升级人群</textarea></label>
+          <label>当前内容问题<textarea name="currentContentProblems">内容太像产品说明书
+发现页停留弱
+搜索承接不足</textarea></label>
+          <label>本月目标<input name="monthlyGoal" value="建立送礼心智并卡住搜索词" /></label>
+          <label>竞品<textarea name="competitors" placeholder="一行一个，可选"></textarea></label>
+          <label>品牌语气<input name="brandTone" value="专业、具体、真实、可执行" /></label>
+          <button class="primary" type="submit">生成完整方案</button>
+        </form>
+      </section>
+
+      <section id="result" class="panel placeholder">生成后，这里会显示 Markdown 原文，可复制或下载。</section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.querySelector("#form");
+    const result = document.querySelector("#result");
+    const toast = document.querySelector("#toast");
+    let lastMarkdown = "";
+
+    function lines(value) {
+      return String(value || "").split(/\n|,|，/).map(item => item.trim()).filter(Boolean);
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+    }
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1600);
+    }
+    function ratio(stage) {
+      if (stage === "搜索承接弱") return { a: 3, i: 7, reason: "已有搜索需求，优先补横评、避坑、实测和 FAQ。" };
+      if (stage === "达人投放期") return { a: 6, i: 4, reason: "投放期要放大曝光种草，同时补足搜索承接证据。" };
+      if (stage === "有内容但不转化" || stage === "品牌成熟期") return { a: 5, i: 5, reason: "既要保持曝光向内容，也要补齐转化向购买理由。" };
+      return { a: 7, i: 3, reason: "冷启动/新品期先让用户想要，再用转化向内容接住搜索。" };
+    }
+    function generateMarkdown(input) {
+      const sub = input.subCategory ? "/" + input.subCategory : "";
+      const features = input.productFeatures.length ? input.productFeatures : ["核心卖点"];
+      const featureText = features.join("、");
+      const r = ratio(input.businessStage);
+      const audience = input.targetAudience[0] || "最容易被当前品类场景打动的人";
+      const goal = input.monthlyGoal || "建立核心心智，拉动发现页互动，并补齐搜索承接";
+      const aRows = Array.from({ length: 15 }, (_, i) => {
+        const feature = features[i % features.length];
+        const scenes = ["会议桌俯拍，所有人面前都有物件，只有这个质感明显不一样", "对方拆开礼盒后没有立刻放回去，而是拿在手里看细节", "通勤包打开，产品在电脑、工牌旁边有固定位置", "下班回家把旧物换掉，桌面瞬间干净下来", "出差酒店窗边，早晨开工前完成一个稳定的小仪式"];
+        return `| 曝光${i + 1} | ${feature} 变成关键场景里的确定感 | ${scenes[i % scenes.length]} | ${i % 2 ? "原来精致不是用力演出来的" : "有些东西放在那就够了"} | 先拍动作和关系，再让产品自然入镜 | 作为场景里的解决方案，不抢人物情绪 |`;
+      }).join("\n");
+      const iRows = Array.from({ length: 10 }, (_, i) => {
+        const feature = features[i % features.length];
+        return `| 转化${i + 1} | ${feature} 到底值不值 | 担心贵得没道理 / 怕买错 | 实测数据 + 横评 + 使用反馈 | ${input.category}${sub}避坑：${feature}要看这 3 点 | ${input.category}值得买吗、${feature}实测、${input.category}避坑 |`;
+      }).join("\n");
+      return `# ${input.brandName} ${input.category}${sub}品类内容增长方案
+
+## Step 0：品类定盘
+
+### 1. 这个品类在用户心里通常被当成什么来买？
+- 低价位：买够用、不踩雷、价格友好。
+- 中价位：买更顺手的日常升级，开始在意体验、颜值和场景匹配。
+- 高价位：买体面、审美、身份表达、关系反馈和自我犒赏。
+- 当前价格带「${input.priceRange}」更适合承接：功能品 + 情绪品 + 礼品道具 + 自我犒赏工具。
+
+### 2. 传统低效表达
+- ${featureText}
+- 高端大气，适合送礼
+- 多场景适用
+- 品质生活之选
+- 匠心工艺
+- 同价位更值得
+
+这些话的问题是用户看不到自己，只看到品牌在解释产品。发现页要先让用户停住，再让产品出现。
+
+### 3. 小红书需求翻译
+- 不是“${input.category}更好用”，而是“在别人注意到细节的场合，我不用解释也显得会选”。
+- 不是“适合送礼”，而是“对方拆开后愿意立刻用，而不是客气收下”。
+- 不是“材质升级”，而是“每天反复接触的东西，终于没有廉价凑合感”。
+- 不是“功能多”，而是“出门、办公、回家都少一点狼狈”。
+- 不是“包装好看”，而是“送出去那一刻，体面被看见”。
+
+### 4. 核心增长命题
+这个产品不是卖「${featureText}」，而是卖「用户在关键生活场景里拿得出手、用得安心、送得体面」。
+
+## Step 1：人群锚定
+
+### 人群 1：怕送错但又想显得用心的人
+- 生活状态：临近节日、拜访、商务往来，需要一个不冒犯但有分量的选择。
+- 改变时刻：晚上刷礼物清单；午休问同事送什么；下单前反复看评论。
+- 她在对抗：怕花钱但没有反馈，怕对方觉得只是随便买的。
+- 她想成为：我想成为一个送礼稳、审美在线、关系处理得体的人。
+- 犹豫：价格是否合理、包装是否体面、对方会不会真的用。
+- 停住画面：拆礼时对方摸细节；礼盒放在办公桌边；卡片和产品一起被拍下。
+
+### 人群 2：想让日常物件替自己说话的职场人
+- 生活状态：会议、出差、工位、客户沟通频繁，需要细节稳定地表达专业感。
+- 改变时刻：早晨装包；会议开始前放下物件；客户等待时拿起使用。
+- 她在对抗：不想用力包装自己，又怕细节显得随便。
+- 她想成为：我想成为一个专业但不紧绷、细节让人放心的人。
+- 犹豫：会不会太像广告款、是否耐用、是否真的适合高频使用。
+- 停住画面：会议桌俯拍；通勤包打开；酒店窗边开工。
+
+### 优先推荐
+优先打「${audience}」。原因：搜索意图更明确，决策链路更短；发现页能用生活画面制造心动，搜索页能用实测和评价承接疑虑。
+
+## Step 2：拆需求
+
+- 高频情绪词：体面、拿得出手、不踩雷、质感、会选、实用、被夸、放心、不廉价、刚刚好。
+- 表层痛点：不知道怎么选，怕买贵，怕送出去没反馈。
+- 中层需求：需要一个看得出用心、用起来也成立的选择。
+- 底层渴望：成为一个审美稳定、关系处理得体、不会在细节上失分的人。
+- 需求定义：我想成为一个在关键场景里拿得出手、选择不出错的人。
+- 需求画面钩子：对方拆开礼盒后没有立刻放回去，而是拿在手里看细节、问“这个在哪买的”。
+
+## Step 3：卖点翻译机
+
+| 产品真实能力 | 用户听到的功能话术 | 用户真正想要的状态 | 可拍出来的画面证据 | 可写出来的体验证言 | 搜索页信任状 |
+|---|---|---|---|---|---|
+${features.map(f => `| ${f} | 我们有${f} | 关键时刻不显得随便，日常使用也有确定感 | 近景拍手部使用、桌面摆放、拆礼动作 | “不是只好看，是真的每天会用。” | 实测数据 / 横评 / 检测报告 / 用户反馈 |`).join("\n")}
+
+- 曝光向优先卖点：${features.slice(0, 3).join("、")}。
+- 转化向承接优先卖点：${[...features].reverse().slice(0, 3).join("、")}。
+
+## Step 4：四层接触面设计
+
+### 第一接触面：封面 + 标题
+- 封面 1：会议桌俯拍，所有人的物件都普通，只有它显得干净克制。
+- 封面 2：礼盒刚打开，对方手停在产品细节上。
+- 封面 3：通勤包打开，产品在固定位置，旁边是电脑和工牌。
+- 封面 4：下班回家换掉旧物，新旧对比放在桌面。
+- 封面 5：周末阳光下整理桌面，产品成为秩序感中心。
+
+标题：
+- 有些东西放在那就够了｜向往感
+- 送礼最怕的不是贵，是没反馈｜痛点感
+- 我终于懂什么叫“不用解释的质感”｜好奇心
+- 这个价位到底值不值，我拆给你看｜信任感
+- 同事问链接的那一刻，我就知道买对了｜反差感
+
+## Step 5：曝光向 / 转化向内容矩阵
+
+### 内容配比建议
+曝光向:转化向 = ${r.a}:${r.i}。${r.reason}
+
+### 曝光向内容 15 条
+| 选题名 | 对应的需求 | 封面画面 | 标题 | 前 3 秒画面 | 产品作为道具的方式 |
+|---|---|---|---|---|---|
+${aRows}
+
+### 转化向内容 10 条
+| 选题名 | 承接哪个疑虑 | 需要的证据 | 标题 | 适合搜索的关键词 |
+|---|---|---|---|---|
+${iRows}
+
+## Step 6：单篇曝光向笔记
+
+- 笔记类型：图文笔记
+- 标题：送礼最怕没反馈，这次我终于买对了
+- 封面文字：不是贵，是会选
+- 封面画面：室内暖光，对方刚拆开礼盒，手停在产品细节上，画面只露半张笑脸，重点放在“被认真看见”的瞬间。
+
+### 图片序列
+1. 拆礼瞬间：建立情绪反馈。
+2. 礼盒与卡片：证明送礼体面。
+3. 产品手持细节：让卖点自然出现。
+4. 使用场景：证明不是摆设。
+5. 与普通选择对比：制造差异。
+6. 细节近景：承接搜索疑虑。
+7. 对方反馈截图/口述：增强真实感。
+8. 收尾场景：放在桌面或包里，表达长期使用。
+
+### 正文
+以前我选这类东西，总怕两个问题：太普通，对方只是客气收下；太花哨，又怕不适合日常用。后来我换了一个思路，不先看“参数有多满”，而是看它能不能在真实场景里成立。
+
+这次选 ${input.brandName} 的 ${input.category}${sub}，打动我的不是单个卖点，而是它把 ${features.slice(0, 3).join("、")} 做到了一个比较稳的平衡。拆开的时候不会夸张，但拿在手里能感觉到细节；放在桌面上不抢戏，但确实比普通选择更有质感。
+
+我最在意的是：送出去之后对方会不会真的用。这个东西不是那种拍完照就收起来的礼物，它能进入办公、通勤、居家这些高频场景。对方后来问我链接，我才觉得这次不是“完成送礼任务”，而是真的选对了。
+
+## Step 7：批量内容工厂
+
+### 本月内容目标
+${goal}
+
+### 数量配比
+- 曝光向内容：${Math.round((18 * r.a) / (r.a + r.i))} 条
+- 转化向内容：${18 - Math.round((18 * r.a) / (r.a + r.i))} 条
+- 合计：18 条
+- 发布频率：每周 4-5 条
+
+## Step 8：数据复盘与迭代
+
+### 数据分析看板
+| 分析模块 | 当前重点 | 判断方法 | 内容动作 |
+|---|---|---|---|
+| 曝光效率 | 封面与标题能不能让人停住 | 点击率、3 秒留存、首屏停留 | 保留高停留封面结构，替换弱标题里的抽象词 |
+| 需求强度 | 用户是不是觉得“这说的是我” | 收藏率、评论共鸣词、私信问题 | 放大痛点场景，减少品牌自说自话 |
+| 搜索激发 | 看完是否会搜品牌词/品类词 | 发布后 24-72 小时搜索增量 | 正文和评论区补搜索词引导 |
+| 信任承接 | 搜索页能不能解释为什么值得买 | 转化向内容点击率、完读率、评论疑虑 | 补横评、实测、FAQ、价格拆解 |
+| 货架转化 | 内容是否推动访问、加购、成交 | 店铺访问率、加购率、转化率 | 把爆款场景链接到明确规格和购买理由 |
+
+### 参考案例拆解
+| 参考案例 | 可复用结构 | 适合复刻到本品类的方式 |
+|---|---|---|
+| 高收藏送礼反馈笔记 | 先拍对方反馈，再出现产品细节 | 用拆礼、询问链接、真实使用三个画面证明“送出去有回应” |
+| 高点赞横评笔记 | 同价位产品排开，结论前置 | 用材质、使用痕迹、价格拆解承接“是不是智商税” |
+| 高互动职场场景笔记 | 场景先行，产品做道具 | 用会议桌、通勤包、出差桌面表达“不用解释的专业感” |
+`;
+    }
+    function markdownCore(markdown) {
+      let html = escapeHtml(markdown);
+      html = html.replace(/^# (.*)$/gm, "<h1>$1</h1>").replace(/^## (.*)$/gm, "<h2>$1</h2>").replace(/^### (.*)$/gm, "<h3>$1</h3>");
+      html = html.replace(/\n\|(.+)\|\n\|([\-:| ]+)\|\n((?:\|.*\|\n?)+)/g, (_, head, sep, body) => {
+        const heads = head.split("|").map(cell => cell.trim()).filter(Boolean);
+        const rows = body.trim().split("\n").map(row => row.split("|").map(cell => cell.trim()).filter(Boolean));
+        return "<div class='table-scroll'><table><thead><tr>" + heads.map(cell => "<th>" + cell + "</th>").join("") + "</tr></thead><tbody>" + rows.map(row => "<tr>" + row.map(cell => "<td>" + cell + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+      });
+      html = html.replace(/^\- (.*)$/gm, "<li>$1</li>").replace(/(<li>.*<\/li>\n?)+/g, match => "<ul>" + match + "</ul>");
+      html = html.replace(/\n{2,}/g, "<br><br>");
+      return html;
+    }
+    function renderMarkdown(markdown) {
+      const parts = markdown.split(/\n(?=## Step )/);
+      const first = parts.shift() || "";
+      return markdownCore(first) + parts.map(part => "<section class='report-section'>" + markdownCore(part) + "</section>").join("");
+    }
+    function renderResult(mode = "markdown") {
+      const isMarkdown = mode === "markdown";
+      result.className = "panel";
+      result.innerHTML = "<div class='toolbar'><b>Markdown 输出</b><div class='actions'><button data-mode='preview' class='" + (isMarkdown ? "" : "active") + "'>结构化预览</button><button data-mode='markdown' class='" + (isMarkdown ? "active" : "") + "'>Markdown 原文</button><button data-action='copy'>复制 Markdown</button><button data-action='download'>下载 .md</button></div></div>" + (isMarkdown ? "<textarea class='raw' readonly>" + escapeHtml(lastMarkdown) + "</textarea>" : "<div>" + renderMarkdown(lastMarkdown) + "</div>");
+    }
+    function fileName() {
+      const brand = form.elements.brandName.value || "品牌";
+      const category = form.elements.category.value || "品类";
+      return (brand + "-" + category + "-内容增长方案").replace(/[\\/:*?"<>|\s]+/g, "-") + ".md";
+    }
+    async function copyMarkdown() {
+      try {
+        await navigator.clipboard.writeText(lastMarkdown);
+        showToast("Markdown 已复制");
+      } catch {
+        renderResult("markdown");
+        document.querySelector(".raw")?.select();
+        document.execCommand("copy");
+        showToast("Markdown 已复制");
+      }
+    }
+    function downloadMarkdown() {
+      const blob = new Blob([lastMarkdown], { type:"text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Markdown 文件已下载");
+    }
+    function readInput() {
+      const data = new FormData(form);
+      const input = Object.fromEntries(data.entries());
+      input.productFeatures = lines(input.productFeatures);
+      input.targetAudience = lines(input.targetAudience);
+      input.currentContentProblems = lines(input.currentContentProblems);
+      input.competitors = lines(input.competitors);
+      return input;
+    }
+    function fillSample() {
+      form.elements.brandName.value = "哈尔斯";
+      form.elements.category.value = "水杯";
+      form.elements.subCategory.value = "钛杯";
+      form.elements.priceRange.value = "100-500元";
+      form.elements.businessStage.value = "冷启动";
+      form.requestSubmit();
+    }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      lastMarkdown = generateMarkdown(readInput());
+      renderResult("markdown");
+      showToast("完整方案已生成");
+      result.scrollIntoView({ behavior:"smooth", block:"start" });
+    });
+    result.addEventListener("click", event => {
+      const target = event.target;
+      if (!(target instanceof HTMLButtonElement)) return;
+      if (target.dataset.mode) renderResult(target.dataset.mode);
+      if (target.dataset.action === "copy") copyMarkdown();
+      if (target.dataset.action === "download") downloadMarkdown();
+    });
+  </script>
+</body>
+</html>
